@@ -99,6 +99,21 @@ class UrlInspectTest(unittest.TestCase):
         self.assertEqual(out.splitlines()[0], "Normalized: http://example.com/a;b?x=1#f")
         self.assertIn("  path: /a;b", out.splitlines())
 
+    # Regression: argparse ended a wrong command line with 2, the code of a rejected URL.
+    def test_main_should_exit_with_a_usage_error_when_the_command_line_is_wrong(self) -> None:
+        # Arrange: an option that does not exist, and one URL too many
+        samples = [["--bogus"], ["http://a", "http://b"]]
+
+        for arguments in samples:
+            with self.subTest(arguments=arguments):
+                # Act
+                status, out, err = run_main(*arguments)
+
+                # Assert
+                self.assertEqual((status, out), (URL_INSPECT["EXIT_USAGE"], ""))
+                self.assertIn("usage: url", err)
+                self.assertIn("unrecognized arguments", err)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -75,7 +75,7 @@ ln -s /path/to/url-inspect.py ~/.local/bin/url
 Make sure `~/.local/bin` is included in your `PATH`.
 
 > [!TIP]
-> The script defines the CLI name as `url` (via `argparse.ArgumentParser(prog="url")`).
+> The script defines the CLI name as `url` (via `prog="url"` of its argument parser).
 > Using `url` as the command name will match examples and help output.
 
 ---
@@ -250,7 +250,7 @@ Component rules:
 ## Exit codes
 
 * `0` - success
-* `1` - usage error (for example, no URL given, or `-` with an empty stdin or a TTY)
+* `1` - usage error (a wrong command line, no URL given, or `-` with an empty stdin or a TTY)
 * `2` - input is not considered a valid absolute URL
 
 In error cases, a descriptive message is printed to stderr.

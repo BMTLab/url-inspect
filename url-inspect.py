@@ -50,9 +50,8 @@ Colors go to a terminal only, and a non-empty ``NO_COLOR`` turns them off too.
 Exit codes
 ----------
   0  Success.
-  1  Usage error (no input URL).
-  2  Input is not considered a valid absolute URL,
-     or the command line is wrong, such as with an unknown option.
+  1  Usage error: a wrong command line, or no input URL.
+  2  Input is not considered a valid absolute URL.
 """
 
 from __future__ import annotations
@@ -62,7 +61,7 @@ import os
 import sys
 from dataclasses import dataclass
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, NoReturn
 from urllib.parse import SplitResult, parse_qsl, urlsplit, urlunsplit
 
 
@@ -517,6 +516,26 @@ def render_url_report(
     print()
 
 
+class UsageParser(argparse.ArgumentParser):
+    """An argument parser that ends a wrong command line with EXIT_USAGE, not with 2."""
+
+    def error(self, message: str) -> NoReturn:
+        """Print the usage and what is wrong to stderr, and exit with EXIT_USAGE.
+
+        Parameters
+        ----------
+        message : str
+            What is wrong with the command line.
+
+        Raises
+        ------
+        SystemExit
+            Always.
+        """
+        self.print_usage(sys.stderr)
+        self.exit(EXIT_USAGE, f"{self.prog}: error: {message}\n")
+
+
 def parse_command_line_arguments(argv: Sequence[str]) -> argparse.Namespace:
     """Parse command-line arguments for the URL CLI.
 
@@ -529,8 +548,13 @@ def parse_command_line_arguments(argv: Sequence[str]) -> argparse.Namespace:
     -------
     argparse.Namespace
         Parsed arguments namespace.
+
+    Raises
+    ------
+    SystemExit
+        If the command line is wrong, or asks for the help.
     """
-    parser: argparse.ArgumentParser = argparse.ArgumentParser(
+    parser: argparse.ArgumentParser = UsageParser(
         prog="url",
         description=(
             "Print out the parts of an absolute URL in a structured way. "
