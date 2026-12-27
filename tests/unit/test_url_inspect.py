@@ -87,6 +87,18 @@ class UrlInspectTest(unittest.TestCase):
                 # Assert
                 self.assertEqual(out.splitlines()[0], expected)
 
+    # Regression: urlparse split ";b" off the path, and the output dropped it.
+    def test_main_should_keep_a_semicolon_part_of_the_path(self) -> None:
+        # Arrange: a semicolon in the last segment of the path
+        url = "http://example.com/a;b?x=1#f"
+
+        # Act
+        _, out, _ = run_main(url)
+
+        # Assert
+        self.assertEqual(out.splitlines()[0], "Normalized: http://example.com/a;b?x=1#f")
+        self.assertIn("  path: /a;b", out.splitlines())
+
 
 if __name__ == "__main__":
     unittest.main()

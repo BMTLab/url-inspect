@@ -208,7 +208,7 @@ Normalization is heuristic but consistent:
 6. For non-root paths, a trailing slash is removed in the normalized form (query and fragment are preserved):
     * `https://example.com/foo/` -> `https://example.com/foo`
 
-The raw components (path, query, fragment) are taken from Python's `urllib.parse.urlparse()` without additional decoding.
+The raw components (path, query, fragment) are taken from Python's `urllib.parse.urlsplit()` without additional decoding.
 
 > [!NOTE]
 > The goal of normalization is to obtain a compact, human-friendly URL.

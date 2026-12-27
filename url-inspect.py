@@ -63,7 +63,7 @@ import sys
 from dataclasses import dataclass
 from collections.abc import Sequence
 from typing import Any
-from urllib.parse import ParseResult, parse_qsl, urlparse, urlunparse
+from urllib.parse import SplitResult, parse_qsl, urlsplit, urlunsplit
 
 
 class TerminalColorScheme:
@@ -110,7 +110,7 @@ class UrlInspectionModel:
     ----------
     raw : str
         Original URL string as provided by the user.
-    parsed : ParseResult
+    parsed : SplitResult
         Parsed URL components.
     normalized : str
         Normalized and compact textual representation of the URL.
@@ -119,7 +119,7 @@ class UrlInspectionModel:
     """
 
     raw: str
-    parsed: ParseResult
+    parsed: SplitResult
     normalized: str
     query_params: list[tuple[str, str]]
 
@@ -171,7 +171,7 @@ def generate_error_preview(text: str, max_len: int = ERROR_URL_PREVIEW_LEN) -> s
     return f"{text[:max_len]}..."
 
 
-def validate_and_parse_url(url: str) -> ParseResult:
+def validate_and_parse_url(url: str) -> SplitResult:
     """Parse and validate an absolute URL.
 
     Validation rules (heuristic but strict for CLI use)
@@ -189,7 +189,7 @@ def validate_and_parse_url(url: str) -> ParseResult:
 
     Returns
     -------
-    ParseResult
+    SplitResult
         Parsed URL components.
 
     Raises
@@ -207,7 +207,7 @@ def validate_and_parse_url(url: str) -> ParseResult:
         if char.isspace():
             raise ValueError("URL must not contain whitespace")
 
-    parsed: ParseResult = urlparse(url)
+    parsed: SplitResult = urlsplit(url)
 
     if not parsed.scheme:
         raise ValueError("URL must have a non-empty scheme")
@@ -268,9 +268,9 @@ def construct_network_location(
 
 
 def extract_normalized_components(
-        parsed: ParseResult
-) -> tuple[str, str, str, str, str, str]:
-    """Return normalized URL components suitable for ``urlunparse``.
+        parsed: SplitResult
+) -> tuple[str, str, str, str, str]:
+    """Return normalized URL components suitable for ``urlunsplit``.
 
     Normalization rules
     -------------------
@@ -282,14 +282,14 @@ def extract_normalized_components(
 
     Parameters
     ----------
-    parsed : ParseResult
+    parsed : SplitResult
         Parsed URL components.
 
     Returns
     -------
-    tuple[str, str, str, str, str, str]
-        Tuple ``(scheme, netloc, path, params, query, fragment)`` ready
-        to be passed to :func:`urllib.parse.urlunparse`.
+    tuple[str, str, str, str, str]
+        Tuple ``(scheme, netloc, path, query, fragment)`` ready
+        to be passed to :func:`urllib.parse.urlunsplit`.
     """
     scheme: str = parsed.scheme.lower()
 
@@ -311,14 +311,13 @@ def extract_normalized_components(
     )
 
     path: str = parsed.path or "/"
-    params: str = ""
     query: str = parsed.query
     fragment: str = parsed.fragment
 
-    return scheme, netloc, path, params, query, fragment
+    return scheme, netloc, path, query, fragment
 
 
-def create_normalized_url_string(parsed: ParseResult) -> str:
+def create_normalized_url_string(parsed: SplitResult) -> str:
     """Return a normalized and compact representation of a URL.
 
     Combined behavior
@@ -332,7 +331,7 @@ def create_normalized_url_string(parsed: ParseResult) -> str:
 
     Parameters
     ----------
-    parsed : ParseResult
+    parsed : SplitResult
         Parsed URL components.
 
     Returns
@@ -340,7 +339,7 @@ def create_normalized_url_string(parsed: ParseResult) -> str:
     str
         Normalized and compact URL string.
     """
-    scheme, netloc, path, params, query, fragment = extract_normalized_components(parsed)
+    scheme, netloc, path, query, fragment = extract_normalized_components(parsed)
 
     # Common fast path for origin-only URLs.
     if (path == "" or path == "/") and not query and not fragment:
@@ -349,15 +348,15 @@ def create_normalized_url_string(parsed: ParseResult) -> str:
     if path.endswith("/") and path != "/":
         path = path[:-1]
 
-    return urlunparse((scheme, netloc, path, params, query, fragment))
+    return urlunsplit((scheme, netloc, path, query, fragment))
 
 
-def parse_query_parameters(parsed: ParseResult) -> list[tuple[str, str]]:
+def parse_query_parameters(parsed: SplitResult) -> list[tuple[str, str]]:
     """Extract query parameters as ``(key, value)`` pairs.
 
     Parameters
     ----------
-    parsed : ParseResult
+    parsed : SplitResult
         Parsed URL components.
 
     Returns
@@ -371,7 +370,7 @@ def parse_query_parameters(parsed: ParseResult) -> list[tuple[str, str]]:
 
 def create_url_inspection_model(
         raw_url: str,
-        parsed: ParseResult
+        parsed: SplitResult
 ) -> UrlInspectionModel:
     """Create a :class:`UrlInspectionModel` from the raw URL and parsed components.
 
@@ -379,7 +378,7 @@ def create_url_inspection_model(
     ----------
     raw_url : str
         Original URL string as provided by the user.
-    parsed : ParseResult
+    parsed : SplitResult
         Parsed URL components.
 
     Returns
@@ -482,7 +481,7 @@ def render_url_report(
     color_scheme : TerminalColorScheme
         Color palette used for highlighting keys and sections.
     """
-    parsed: ParseResult = model.parsed
+    parsed: SplitResult = model.parsed
 
     # Single combined normalized + compacted representation
     print_key_value("Normalized", model.normalized, color_scheme)
@@ -638,7 +637,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     url_text: str = determine_input_url(args)
 
     try:
-        parsed: ParseResult = validate_and_parse_url(url_text)
+        parsed: SplitResult = validate_and_parse_url(url_text)
     except ValueError as exc:
         preview: str = generate_error_preview(url_text)
         print_stderr(
