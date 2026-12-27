@@ -71,6 +71,22 @@ class UrlInspectTest(unittest.TestCase):
                 # Assert
                 self.assertEqual(status, expected)
 
+    # Regression: the normalized URL lost the brackets of an IPv6 address.
+    def test_main_should_keep_the_brackets_of_an_ipv6_address(self) -> None:
+        # Arrange: one address has a port of its own, the other a default one, which main() drops
+        samples = [
+            ("http://[::1]:8080/x", "Normalized: http://[::1]:8080/x"),
+            ("http://[2001:DB8::1]:80/", "Normalized: http://[2001:db8::1]"),
+        ]
+
+        for url, expected in samples:
+            with self.subTest(url=url):
+                # Act
+                _, out, _ = run_main(url)
+
+                # Assert
+                self.assertEqual(out.splitlines()[0], expected)
+
 
 if __name__ == "__main__":
     unittest.main()

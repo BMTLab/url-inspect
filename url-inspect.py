@@ -239,7 +239,7 @@ def construct_network_location(
     password : str
         Password part, or an empty string if not present.
     host : str
-        Hostname (already normalized if needed).
+        Hostname (already normalized if needed); an IPv6 address has no brackets.
     port : int | None
         Port number if present, otherwise ``None``.
 
@@ -257,10 +257,12 @@ def construct_network_location(
             user_info += f":{password}"
         user_info += "@"
 
-    host_port: str = host
+    # urllib takes the brackets off an IPv6 address, and a URL needs them back:
+    # else the colons of the address read as the colon before a port.
+    host_port: str = f"[{host}]" if ":" in host else host
 
     if port is not None:
-        host_port = f"{host}:{port}"
+        host_port = f"{host_port}:{port}"
 
     return user_info + host_port
 
