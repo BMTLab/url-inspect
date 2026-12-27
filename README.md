@@ -303,3 +303,5 @@ This project is licensed under the [MIT License](./LICENSE).
 Issues and pull requests are welcome.
 If you would like to propose new behaviors or formatting options, please include concrete examples and a brief rationale
 so we can keep `url-inspect` small, understandable, and focused on its core job :mag_right:
+
+`make check` runs the tests of `tests/`, which need Python 3.10 or newer and nothing else.
