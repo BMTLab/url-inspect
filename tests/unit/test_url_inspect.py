@@ -54,6 +54,23 @@ class UrlInspectTest(unittest.TestCase):
         self.assertEqual((status, err), (0, ""))
         self.assertEqual(out.splitlines()[0], "Normalized: https://example.com/a/b")
 
+    # Regression: a port above 65535, or one that is no number, ended the program with a traceback.
+    def test_main_should_reject_a_url_whose_port_is_no_port(self) -> None:
+        # Arrange: the largest port, the number after it, and a word
+        samples = [
+            ("http://host:65535/", 0),
+            ("http://host:65536/", 2),
+            ("http://host:abc/", 2),
+        ]
+
+        for url, expected in samples:
+            with self.subTest(url=url):
+                # Act
+                status, _, _ = run_main(url)
+
+                # Assert
+                self.assertEqual(status, expected)
+
 
 if __name__ == "__main__":
     unittest.main()

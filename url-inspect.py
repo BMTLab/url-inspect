@@ -180,6 +180,7 @@ def validate_and_parse_url(url: str) -> ParseResult:
     - Parsed scheme must be non-empty.
     - Parsed netloc must be non-empty.
     - Parsed hostname must be non-empty.
+    - A port, if given, must be a number from 0 to 65535.
 
     Parameters
     ----------
@@ -216,6 +217,9 @@ def validate_and_parse_url(url: str) -> ParseResult:
 
     if parsed.hostname is None or parsed.hostname == "":
         raise ValueError("URL must have a hostname")
+
+    # urllib parses the port only when it is read, and raises ValueError on one that is wrong.
+    _ = parsed.port
 
     return parsed
 

@@ -176,6 +176,7 @@ A URL is accepted if all the following hold:
 2. `scheme` is non-empty (e.g. `https`)
 3. `netloc` is non-empty (e.g. `example.com` or `user:pass@host:443`)
 4. Parsed `hostname` is non-empty
+5. A port, if given, is a number from `0` to `65535`
 
 Examples of **accepted** URLs:
 
