@@ -395,7 +395,7 @@ def print_key_value(
         color_scheme: TerminalColorScheme,
         indent: int = 0,
 ) -> None:
-    """Print a colored key–value pair.
+    """Print a colored key and its value.
 
     Parameters
     ----------
