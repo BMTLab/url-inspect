@@ -51,7 +51,8 @@ Exit codes
 ----------
   0  Success.
   1  Usage error (no input URL).
-  2  Input is not considered a valid absolute URL.
+  2  Input is not considered a valid absolute URL,
+     or the command line is wrong, such as with an unknown option.
 """
 
 from __future__ import annotations
@@ -71,16 +72,18 @@ class TerminalColorScheme:
     The actual values depend on whether colors are enabled.
     If colors are disabled, all attributes are set to an empty string
     so that formatted output remains readable without color support.
-
-    Parameters
-    ----------
-    enabled : bool
-        Flag indicating whether color output should be enabled.
     """
 
     __slots__ = ("reset", "bold", "dim", "cyan", "green", "yellow", "magenta")
 
     def __init__(self, enabled: bool) -> None:
+        """Set each color to its escape sequence, or to an empty string.
+
+        Parameters
+        ----------
+        enabled : bool
+            Whether to color the output.
+        """
         if enabled:
             self.reset: str = "\033[0m"
             self.bold: str = "\033[1m"
@@ -107,7 +110,7 @@ class UrlInspectionModel:
     ----------
     raw : str
         Original URL string as provided by the user.
-    parsed : urllib.parse.ParseResult
+    parsed : ParseResult
         Parsed URL components.
     normalized : str
         Normalized and compact textual representation of the URL.
@@ -153,7 +156,7 @@ def generate_error_preview(text: str, max_len: int = ERROR_URL_PREVIEW_LEN) -> s
     ----------
     text : str
         Full string to preview.
-    max_len : int, optional
+    max_len : int
         Maximum number of characters to include in the preview
         before appending ``"..."``. Defaults to ``ERROR_URL_PREVIEW_LEN``.
 
@@ -173,7 +176,7 @@ def validate_and_parse_url(url: str) -> ParseResult:
 
     Validation rules (heuristic but strict for CLI use)
     ---------------------------------------------------
-    - No whitespace characters are allowed.
+    - Whitespace at both ends is cut off, and none is allowed inside.
     - Parsed scheme must be non-empty.
     - Parsed netloc must be non-empty.
     - Parsed hostname must be non-empty.
@@ -185,7 +188,7 @@ def validate_and_parse_url(url: str) -> ParseResult:
 
     Returns
     -------
-    urllib.parse.ParseResult
+    ParseResult
         Parsed URL components.
 
     Raises
@@ -233,7 +236,7 @@ def construct_network_location(
         Password part, or an empty string if not present.
     host : str
         Hostname (already normalized if needed).
-    port : int or None
+    port : int | None
         Port number if present, otherwise ``None``.
 
     Returns
@@ -273,12 +276,12 @@ def extract_normalized_components(
 
     Parameters
     ----------
-    parsed : urllib.parse.ParseResult
+    parsed : ParseResult
         Parsed URL components.
 
     Returns
     -------
-    tuple of str
+    tuple[str, str, str, str, str, str]
         Tuple ``(scheme, netloc, path, params, query, fragment)`` ready
         to be passed to :func:`urllib.parse.urlunparse`.
     """
@@ -323,7 +326,7 @@ def create_normalized_url_string(parsed: ParseResult) -> str:
 
     Parameters
     ----------
-    parsed : urllib.parse.ParseResult
+    parsed : ParseResult
         Parsed URL components.
 
     Returns
@@ -348,7 +351,7 @@ def parse_query_parameters(parsed: ParseResult) -> list[tuple[str, str]]:
 
     Parameters
     ----------
-    parsed : urllib.parse.ParseResult
+    parsed : ParseResult
         Parsed URL components.
 
     Returns
@@ -370,7 +373,7 @@ def create_url_inspection_model(
     ----------
     raw_url : str
         Original URL string as provided by the user.
-    parsed : urllib.parse.ParseResult
+    parsed : ParseResult
         Parsed URL components.
 
     Returns
@@ -401,11 +404,11 @@ def print_key_value(
     ----------
     key : str
         Label to print (for example ``"scheme"``).
-    value : str or None
+    value : str | None
         Value to print. If ``None``, a dash ``"-"`` is rendered.
     color_scheme : TerminalColorScheme
         Active color palette.
-    indent : int, optional
+    indent : int
         Number of leading spaces to insert before the key.
     """
     prefix: str = " " * indent
@@ -426,11 +429,11 @@ def print_optional_string(
     ----------
     key : str
         Label to print.
-    value : str or None
+    value : str | None
         Value to print if non-empty.
     color_scheme : TerminalColorScheme
         Color palette.
-    indent : int, optional
+    indent : int
         Number of leading spaces to insert before the key.
     """
     if value:
@@ -449,11 +452,11 @@ def print_optional_integer(
     ----------
     key : str
         Label to print.
-    value : int or None
+    value : int | None
         Integer value to print if present.
     color_scheme : TerminalColorScheme
         Color palette.
-    indent : int, optional
+    indent : int
         Number of leading spaces to insert before the key.
     """
     if value is not None:
@@ -613,7 +616,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     Parameters
     ----------
-    argv : Sequence[str] or None, optional
+    argv : Sequence[str] | None
         Command-line arguments excluding the program name.
         If ``None``, ``sys.argv[1:]`` is used.
 
