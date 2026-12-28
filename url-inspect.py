@@ -40,12 +40,14 @@ Options
 -------
 - ``url URL``          - parse URL from argument.
 - ``url -``            - read URL from stdin.
-- ``url --no-color``   - disable ANSI colors in output.
+- ``url --color MODE`` - color the output: ``auto`` (default), ``always`` or ``never``.
+- ``url --no-color``   - the same as ``--color never``.
 
 Without ``-``, the tool never reads stdin, and never from a terminal:
 in cron or CI, stdin may never end, and a read of it would wait forever.
 
-Colors go to a terminal only, and a non-empty ``NO_COLOR`` turns them off too.
+Under ``auto``, colors go to a terminal only, and a non-empty ``NO_COLOR`` turns them off.
+``always`` and ``never`` win over ``NO_COLOR``.
 
 Exit codes
 ----------
@@ -569,13 +571,49 @@ def parse_command_line_arguments(argv: Sequence[str]) -> argparse.Namespace:
         help="The URL to parse, or '-' to read it from stdin.",
     )
     parser.add_argument(
+        "--color",
+        choices=("auto", "always", "never"),
+        default="auto",
+        help=(
+            "Color the output: auto, the default, colors a terminal "
+            "unless NO_COLOR holds a value; always and never win over NO_COLOR."
+        ),
+    )
+    parser.add_argument(
         "--no-color",
-        action="store_true",
-        help="Disable ANSI colors in output; a non-empty NO_COLOR does the same.",
+        action="store_const",
+        const="never",
+        dest="color",
+        help="The same as --color never.",
     )
 
     # argparse accepts any sequence of strings; no need to wrap into list()
     return parser.parse_args(argv)
+
+
+def should_use_color(mode: str, *, is_terminal: bool, is_no_color_set: bool) -> bool:
+    """Decide whether the output gets colors.
+
+    ``always`` and ``never`` win over NO_COLOR (https://no-color.org).
+
+    Parameters
+    ----------
+    mode : str
+        The value of ``--color``: ``auto``, ``always`` or ``never``.
+    is_terminal : bool
+        Whether stdout is a terminal: under ``auto``, a pipe, a file or an agent gets plain text.
+    is_no_color_set : bool
+        Whether NO_COLOR holds a value.
+
+    Returns
+    -------
+    bool
+        True if the output gets colors.
+    """
+    if mode == "auto":
+        return is_terminal and not is_no_color_set
+
+    return mode == "always"
 
 
 def read_url_input_from_stdin() -> str:
@@ -671,10 +709,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         return EXIT_NOT_URL
 
-    # Colors go to a terminal only, and NO_COLOR (https://no-color.org) turns them off,
-    # so that a pipe, a file or an agent gets plain text.
-    is_no_color_set: bool = bool(os.environ.get("NO_COLOR"))
-    enable_colors: bool = sys.stdout.isatty() and not args.no_color and not is_no_color_set
+    enable_colors: bool = should_use_color(
+        args.color,
+        is_terminal=sys.stdout.isatty(),
+        is_no_color_set=bool(os.environ.get("NO_COLOR")),
+    )
     color_scheme: TerminalColorScheme = TerminalColorScheme(enabled=enable_colors)
 
     model: UrlInspectionModel = create_url_inspection_model(raw_url=url_text, parsed=parsed)

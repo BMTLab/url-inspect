@@ -10,9 +10,50 @@ import io
 import runpy
 import unittest
 from pathlib import Path
+from unittest import mock
 
 # The name of the script holds a hyphen, so no import statement can load it.
 URL_INSPECT = runpy.run_path(str(Path(__file__).resolve().parents[2] / "url-inspect.py"))
+
+
+class TerminalStream(io.StringIO):
+    """A stream that says that it is a terminal."""
+
+    def isatty(self) -> bool:
+        """Say that the stream is a terminal.
+
+        Returns
+        -------
+        bool
+            Always True.
+        """
+        return True
+
+
+def has_color(*arguments: str, is_terminal: bool, no_color: str | None) -> bool:
+    """Run main() on a URL, and look for a color in its report.
+
+    Parameters
+    ----------
+    *arguments : str
+        The options of the command line.
+    is_terminal : bool
+        Whether stdout is a terminal.
+    no_color : str | None
+        The value of NO_COLOR, or None where it is unset.
+
+    Returns
+    -------
+    bool
+        True if the report holds an escape sequence.
+    """
+    out = TerminalStream() if is_terminal else io.StringIO()
+    environment = {} if no_color is None else {"NO_COLOR": no_color}
+
+    with mock.patch.dict("os.environ", environment, clear=True), contextlib.redirect_stdout(out):
+        URL_INSPECT["main"]([*arguments, "https://example.com/a"])
+
+    return "\033[" in out.getvalue()
 
 
 def run_main(*arguments: str) -> tuple[int | str | None, str, str]:
@@ -113,6 +154,42 @@ class UrlInspectTest(unittest.TestCase):
                 self.assertEqual((status, out), (URL_INSPECT["EXIT_USAGE"], ""))
                 self.assertIn("usage: url", err)
                 self.assertIn("unrecognized arguments", err)
+
+    def test_main_should_color_the_report_as_the_option_the_variable_and_the_output_say(
+        self,
+    ) -> None:
+        # Arrange: the options, whether stdout is a terminal, NO_COLOR, and whether to expect color
+        samples: list[tuple[list[str], bool, str | None, bool]] = [
+            ([], True, None, True),
+            ([], True, "", True),
+            ([], True, "1", False),
+            ([], False, None, False),
+            (["--color=auto"], True, None, True),
+            (["--color=auto"], True, "1", False),
+            (["--color=auto"], False, None, False),
+            (["--color=always"], False, None, True),
+            (["--color", "always"], False, "1", True),
+            (["--color=never"], True, None, False),
+            (["--no-color"], True, None, False),
+        ]
+
+        for options, is_terminal, no_color, expected in samples:
+            with self.subTest(options=options, is_terminal=is_terminal, no_color=no_color):
+                # Act
+                is_colored = has_color(*options, is_terminal=is_terminal, no_color=no_color)
+
+                # Assert
+                self.assertEqual(is_colored, expected)
+
+    def test_main_should_exit_with_a_usage_error_when_the_color_mode_is_unknown(self) -> None:
+        # Arrange: a word that is no mode
+
+        # Act
+        status, out, err = run_main("--color=blue", "https://example.com/a")
+
+        # Assert
+        self.assertEqual((status, out), (1, ""))
+        self.assertIn("--color", err)
 
 
 if __name__ == "__main__":

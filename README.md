@@ -126,16 +126,19 @@ This is useful when:
 > [!TIP]
 > Passing the URL via stdin is often the safest option when it contains characters that the shell might interpret.
 
-### Disable colors
+### Color modes
 
-If you prefer plain output (for logs or scripts), use:
+The `--color` option controls how colors are used:
 
 ```bash
-url --no-color "https://example.com/path?a=1&b=2"
+url --color=auto "https://example.com/path?a=1&b=2"    # default: color if stdout is a TTY and NO_COLOR holds no value
+url --color=always "https://example.com/path?a=1&b=2"  # force colors, also in a pipe or a file
+url --color=never "https://example.com/path?a=1&b=2"   # plain output
 ```
 
-When stdout is not a TTY (e.g. when you redirect output to a file), the script also disables colors automatically.
-A non-empty `NO_COLOR` turns colors off as well, as [no-color.org](https://no-color.org) asks.
+Under `auto`, a non-empty `NO_COLOR` turns colors off, as [no-color.org](https://no-color.org) asks;
+`--color=always` and `--color=never` win over `NO_COLOR`.
+`--no-color` is the older name of `--color=never`, and still works.
 
 ---
 
@@ -144,7 +147,7 @@ A non-empty `NO_COLOR` turns colors off as well, as [no-color.org](https://no-co
 Basic syntax:
 
 ```bash
-url [--no-color] (URL | -)
+url [--color MODE] (URL | -)
 ```
 
 * If `URL` is provided and not equal to `-`, it is parsed directly.
@@ -153,10 +156,11 @@ url [--no-color] (URL | -)
 
 ### Options
 
-| Option       | Type       | Default | Description                                       |
-|--------------|------------|---------|---------------------------------------------------|
-| `url`        | positional |:       | Absolute URL to parse, or `-` to read from stdin. |
-| `--no-color` | flag       | `False` | Disable ANSI colors in output.                    |
+| Option         | Type       | Default | Description                                       |
+| -------------- | ---------- | ------- | ------------------------------------------------- |
+| `url`          | positional | none    | Absolute URL to parse, or `-` to read from stdin. |
+| `--color MODE` | string     | `auto`  | Color mode: `auto`, `always` or `never`.          |
+| `--no-color`   | flag       | off     | The same as `--color=never`.                      |
 
 > [!IMPORTANT]
 > If you call `url -`, **stdin must contain a non-empty string**.
@@ -264,7 +268,7 @@ In error cases, a descriptive message is printed to stderr.
 ```bash
 while read -r line; do
   echo "--- $line" >&2
-  printf '%s' "$line" | url --no-color -
+  printf '%s' "$line" | url --color=never -
 done < urls.txt
 ```
 
